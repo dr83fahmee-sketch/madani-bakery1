@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Keuangan - Madani Bakery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-amber-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Madani Bakery</h1>
+                <p class="text-amber-100 text-xs sm:text-sm">Aplikasi Laporan Keuangan & Buku Kas</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="printReport()" class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-medium px-3 py-2 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Cetak
+                </button>
+                <button id="btn-login" onclick="openLoginModal()" class="inline-flex items-center gap-1.5 bg-white text-amber-800 hover:bg-amber-50 text-sm font-semibold px-3 py-2 rounded-lg transition shadow-sm">
+                    Login Admin
+                </button>
+                <button id="btn-password" onclick="openPasswordModal()" class="hidden inline-flex items-center gap-1.5 bg-amber-800 hover:bg-amber-900 text-white text-sm font-medium px-3 py-2 rounded-lg transition">
+                    Password
+                </button>
+                <button id="btn-logout" onclick="logoutAdmin()" class="hidden inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium px-3 py-2 rounded-lg transition">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Navigasi Tab & Filter Periode -->
+        <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <nav class="flex flex-wrap gap-1.5">
+                <button id="btn-ringkasan" onclick="switchTab('ringkasan')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-600 text-white shadow-sm transition">Ringkasan</button>
+                <button id="btn-labarugi" onclick="switchTab('labarugi')" class="px-4 py-2 rounded-lg text-sm font-semibold text-stone-600 hover:bg-stone-100 transition">Laba Rugi</button>
+                <button id="btn-neraca" onclick="switchTab('neraca')" class="px-4 py-2 rounded-lg text-sm font-semibold text-stone-600 hover:bg-stone-100 transition">Neraca</button>
+                <button id="btn-bukukas" onclick="switchTab('bukukas')" class="px-4 py-2 rounded-lg text-sm font-semibold text-stone-600 hover:bg-stone-100 transition">Buku Kas</button>
+            </nav>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="period-mode" onchange="onPeriodModeChange()" class="border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="all">Semua Waktu</option>
+                    <option value="day">Harian</option>
+                    <option value="month">Bulanan</option>
+                    <option value="year">Tahunan</option>
+                </select>
+                <input type="date" id="filter-day" onchange="renderAll()" class="hidden border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <input type="month" id="filter-month" onchange="renderAll()" value="2026-12" class="hidden border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <select id="filter-year" onchange="renderAll()" class="hidden border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="2024">2024</option>
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- TAB 1: RINGKASAN -->
+        <section id="tab-ringkasan" class="space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-stone-200">
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total Pendapatan</p>
+                    <p id="sum-pendapatan" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-stone-200">
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total HPP</p>
+                    <p id="sum-hpp" class="text-2xl font-bold text-amber-600 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-stone-200">
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Beban Operasional</p>
+                    <p id="sum-operasional" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-stone-200">
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Laba Bersih</p>
+                    <p id="sum-lababersih" class="text-2xl font-bold text-stone-800 mt-1">Rp 0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-stone-200">
+                <h2 class="text-base font-semibold text-stone-800 mb-4">Grafik Ringkasan Keuangan</h2>
+                <div class="relative h-72 w-full">
+                    <canvas id="financeChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: LABA RUGI -->
+        <section id="tab-labarugi" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 space-y-4">
+                <h2 class="text-lg font-bold text-stone-800 border-b border-stone-200 pb-3">Laporan Laba Rugi</h2>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between py-2 border-b border-stone-100">
+                        <span class="font-medium text-stone-700">Total Pendapatan</span>
+                        <span id="lr-pendapatan" class="font-semibold text-emerald-600">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b border-stone-100">
+                        <span class="font-medium text-stone-700">Harga Pokok Penjualan (HPP)</span>
+                        <span id="lr-hpp" class="font-semibold text-amber-600">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-2 bg-stone-50 px-3 rounded-lg font-bold">
+                        <span>Laba Kotor</span>
+                        <span id="lr-labakotor">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b border-stone-100">
+                        <span class="font-medium text-stone-700">Total Beban Operasional</span>
+                        <span id="lr-operasional" class="font-semibold text-rose-600">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-3 bg-amber-50 border border-amber-200 px-3 rounded-lg text-base font-bold text-amber-900">
+                        <span>Laba Bersih</span>
+                        <span id="lr-lababersih">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: NERACA -->
+        <section id="tab-neraca" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+                    <h2 class="text-lg font-bold text-stone-800">Neraca Keuangan</h2>
+                    <button onclick="openNeracaModal()" class="admin-only hidden bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                        Edit Neraca
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                    <!-- Aktiva -->
+                    <div class="space-y-3">
+                        <h3 class="font-bold text-stone-700 uppercase text-xs tracking-wider">Aset (Aktiva)</h3>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Kas & Bank</span><span id="n-kas" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Piutang Pelanggan</span><span id="n-piutang" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Persediaan Bahan Baku</span><span id="n-persediaan" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 bg-stone-50 px-2 rounded font-semibold"><span>Total Aset Lancar</span><span id="n-aset-lancar">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100 pt-2"><span>Peralatan Baking</span><span id="n-peralatan" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Perabotan & Etalase</span><span id="n-perabotan" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 bg-stone-50 px-2 rounded font-semibold"><span>Total Aset Tetap</span><span id="n-aset-tetap">Rp 0</span></div>
+                        <div class="flex justify-between py-2.5 bg-amber-50 border border-amber-200 px-3 rounded-lg font-bold text-amber-900"><span>TOTAL ASET</span><span id="n-total-aset">Rp 0</span></div>
+                    </div>
+
+                    <!-- Pasiva -->
+                    <div class="space-y-3">
+                        <h3 class="font-bold text-stone-700 uppercase text-xs tracking-wider">Kewajiban & Modal (Pasiva)</h3>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Utang Pemasok</span><span id="n-utang" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100 pt-2"><span>Modal Awal Pemilik</span><span id="n-modal-awal" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-stone-100"><span>Laba Ditahan (Periode Ini)</span><span id="n-laba-ditahan" class="font-medium">Rp 0</span></div>
+                        <div class="flex justify-between py-1.5 bg-stone-50 px-2 rounded font-semibold"><span>Total Modal</span><span id="n-total-modal">Rp 0</span></div>
+                        <div class="flex justify-between py-2.5 bg-amber-50 border border-amber-200 px-3 rounded-lg font-bold text-amber-900"><span>TOTAL KEWAJIBAN & MODAL</span><span id="n-total-pasiva">Rp 0</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: BUKU KAS -->
+        <section id="tab-bukukas" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+                <div class="p-4 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-bold text-stone-800">Buku Kas</h2>
+                        <select id="filter-category" onchange="renderAll()" class="border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Semua Kategori</option>
+                            <option value="PENDAPATAN">Pendapatan</option>
+                            <option value="HPP">HPP</option>
+                            <option value="OPERASIONAL">Operasional</option>
+                            <option value="PENAMBAHAN_ASET">Penambahan Aset</option>
+                            <option value="PENGEMBALIAN_MODAL">Pengembalian Modal</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 admin-only hidden">
+                        <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">+ Tambah Transaksi</button>
+                        <button onclick="resetData()" class="bg-stone-200 hover:bg-stone-300 text-stone-700 text-sm font-medium px-3 py-2 rounded-lg transition">Reset Data</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-stone-500">
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-4">Kategori</th>
+                                <th class="py-3 px-4">Keterangan</th>
+                                <th class="py-3 px-4 text-right">Nominal</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-transaksi-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Tambah Transaksi -->
+    <div id="transaction-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-stone-800 mb-4">Tambah Transaksi</h3>
+            <form id="transaction-form" onsubmit="addTransaction(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Tanggal</label>
+                    <input type="date" id="tx-date" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Kategori</label>
+                    <select id="tx-category" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                        <option value="PENDAPATAN">Pendapatan</option>
+                        <option value="HPP">HPP (Bahan Baku/Kemasan)</option>
+                        <option value="OPERASIONAL">Beban Operasional</option>
+                        <option value="PENAMBAHAN_ASET">Pengeluaran Penambahan Aset</option>
+                        <option value="PENGEMBALIAN_MODAL">Pengembalian Modal</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Keterangan</label>
+                    <input type="text" id="tx-desc" required placeholder="Contoh: Penjualan roti harian" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Nominal (Rp)</label>
+                    <input type="number" id="tx-amount" required min="1" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 hover:bg-stone-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Neraca -->
+    <div id="neraca-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-stone-800 mb-4">Edit Neraca</h3>
+            <form onsubmit="saveNeracaEdit(event)" class="space-y-3">
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Kas & Bank</label><input type="number" id="edit-kas" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Piutang Pelanggan</label><input type="number" id="edit-piutang" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Persediaan Bahan Baku</label><input type="number" id="edit-persediaan" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Peralatan Baking</label><input type="number" id="edit-peralatan" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Perabotan & Etalase</label><input type="number" id="edit-perabotan" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Utang Pemasok</label><input type="number" id="edit-utang" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Modal Awal Pemilik</label><input type="number" id="edit-modalAwal" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNeracaModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 hover:bg-stone-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Login -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-stone-800 mb-1">Login Admin</h3>
+            <p class="text-xs text-stone-500 mb-4">Password default: <span class="font-mono font-semibold">madani123</span></p>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Password</label>
+                    <input type="password" id="login-password" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeLoginModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 hover:bg-stone-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ganti Password -->
+    <div id="password-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-stone-800 mb-4">Ganti Password</h3>
+            <form id="password-form" onsubmit="handleChangePassword(event)" class="space-y-3">
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Password Lama</label><input type="password" id="old-password" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Password Baru</label><input type="password" id="new-password" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-semibold text-stone-600 mb-1">Konfirmasi Password Baru</label><input type="password" id="confirm-password" required class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 hover:bg-stone-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-stone-900 text-white text-sm px-4 py-3 rounded-lg shadow-lg z-50">
+        <span id="toast-msg">Notifikasi</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const defaultTransactions = [
+            { id: 1, date: '2026-12-01', category: 'PENDAPATAN', desc: 'Penjualan Roti & Kue (Toko)', amount: 45000000 },
+            { id: 2, date: '2026-12-05', category: 'PENDAPATAN', desc: 'Pesanan Khusus (Katering/Acara)', amount: 12500000 },
+            { id: 3, date: '2026-12-10', category: 'PENDAPATAN', desc: 'Penjualan Minuman', amount: 4500000 },
+            { id: 4, date: '2026-12-02', category: 'HPP', desc: 'Pembelian Tepung, Gula, Mentega & Telur', amount: 22000000 },
+            { id: 5, date: '2026-12-08', category: 'HPP', desc: 'Bahan Isian & Topping (Cokelat, Keju, dll.)', amount: 6500000 },
+            { id: 6, date: '2026-12-12', category: 'HPP', desc: 'Kemasan (Kotak, Plastik, Stiker)', amount: 2500000 },
+            { id: 7, date: '2026-12-20', category: 'OPERASIONAL', desc: 'Gaji Karyawan (3 Orang)', amount: 9000000 },
+            { id: 8, date: '2026-12-01', category: 'OPERASIONAL', desc: 'Sewa Tempat', amount: 3500000 },
+            { id: 9, date: '2026-12-15', category: 'OPERASIONAL', desc: 'Listrik, Air, & Gas Elpiji', amount: 2800000 },
+            { id: 10, date: '2026-12-18', category: 'OPERASIONAL', desc: 'Promosi & Pemasaran', amount: 1200000 },
+            { id: 11, date: '2026-12-21', category: 'OPERASIONAL', desc: 'Biaya Lain-lain & Kebersihan', amount: 500000 }
+        ];
+
+        const defaultNeraca = {
+            kas: 24500000,
+            piutang: 2000000,
+            persediaan: 4500000,
+            peralatan: 35000000,
+            perabotan: 12000000,
+            utang: 3000000,
+            modalAwal: 61000000
+        };
+
+        let transactions = [...defaultTransactions];
+        let neracaData = { ...defaultNeraca };
+        let adminPassword = 'madani123';
+        let isLoggedIn = false;
+        let chartInstance = null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'madani-bakery-app';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const LOCAL_STORAGE_KEY = 'madani_bakery_finance_state_v1';
+
+        // Muat data dari localStorage (berguna saat di-hosting di luar preview)
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (Array.isArray(data.transactions)) transactions = data.transactions;
+                if (data.neracaData) neracaData = data.neracaData;
+                if (data.adminPassword) adminPassword = data.adminPassword;
+            } catch (err) {
+                console.warn('localStorage tidak tersedia atau gagal dibaca:', err);
+            }
+        }
+
+        // Simpan data ke localStorage
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    transactions,
+                    neracaData,
+                    adminPassword,
+                    updatedAt: new Date().toISOString()
+                }));
+            } catch (err) {
+                console.warn('Gagal menyimpan ke localStorage:', err);
+            }
+        }
+
+        async function initCloudStorage() {
+            if (typeof __firebase_config === 'undefined') return;
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                if (!currentUser) return;
+
+                const dataDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'finance', 'madani_state');
+                onSnapshot(dataDocRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (Array.isArray(data.transactions)) transactions = data.transactions;
+                        if (data.neracaData) neracaData = data.neracaData;
+                        if (data.adminPassword) adminPassword = data.adminPassword;
+                        renderAll();
+                    }
+                }, (error) => {
+                    console.error('Gagal memuat data cloud:', error);
+                });
+            } catch (err) {
+                console.error('Error inisialisasi cloud storage:', err);
+            }
+        }
+
+        async function saveData() {
+            // Selalu simpan ke localStorage terlebih dahulu
+            saveToLocalStorage();
+
+            // Jika cloud storage (Firestore) tersedia, simpan juga ke cloud
+            if (!db || !currentUser) return;
+            try {
+                const dataDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'finance', 'madani_state');
+                await setDoc(dataDocRef, {
+                    transactions,
+                    neracaData,
+                    adminPassword,
+                    updatedAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error('Gagal menyimpan data:', err);
+                showToast('Gagal menyimpan perubahan ke server.');
+            }
+        }
+
+        function formatRupiah(angka) {
+            const num = Number(angka) || 0;
+            const sign = num < 0 ? '-' : '';
+            return sign + 'Rp ' + Math.abs(num).toLocaleString('id-ID');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-msg');
+            if (!toast || !msg) return;
+            msg.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function updateAuthUI() {
+            document.getElementById('btn-login')?.classList.toggle('hidden', isLoggedIn);
+            document.getElementById('btn-logout')?.classList.toggle('hidden', !isLoggedIn);
+            document.getElementById('btn-password')?.classList.toggle('hidden', !isLoggedIn);
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isLoggedIn));
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-modal')?.classList.remove('hidden');
+            const input = document.getElementById('login-password');
+            if (input) { input.value = ''; input.focus(); }
+        }
+        function closeLoginModal() { document.getElementById('login-modal')?.classList.add('hidden'); }
+        function handleLogin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('login-password')?.value || '';
+            if (pass === adminPassword) {
+                isLoggedIn = true;
+                closeLoginModal();
+                updateAuthUI();
+                renderAll();
+                showToast('Login berhasil! Anda sekarang memiliki akses edit.');
+            } else {
+                showToast('Password salah!');
+            }
+        }
+        function logoutAdmin() {
+            isLoggedIn = false;
+            updateAuthUI();
+            renderAll();
+            showToast('Anda telah logout.');
+        }
+
+        function openPasswordModal() { document.getElementById('password-modal')?.classList.remove('hidden'); }
+        function closePasswordModal() {
+            document.getElementById('password-modal')?.classList.add('hidden');
+            document.getElementById('password-form')?.reset();
+        }
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const oldPass = document.getElementById('old-password').value;
+            const newPass = document.getElementById('new-password').value;
+            const confirmPass = document.getElementById('confirm-password').value;
+            if (oldPass !== adminPassword) return showToast('Password lama tidak sesuai!');
+            if (newPass !== confirmPass) return showToast('Konfirmasi password baru tidak cocok!');
+            adminPassword = newPass;
+            saveData();
+            closePasswordModal();
+            showToast('Password berhasil diubah!');
+        }
+
+        function switchTab(tabId) {
+            ['ringkasan', 'labarugi', 'neraca', 'bukukas'].forEach(t => {
+                document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tabId);
+                const btn = document.getElementById('btn-' + t);
+                if (btn) {
+                    if (t === tabId) {
+                        btn.classList.add('bg-amber-600', 'text-white', 'shadow-sm');
+                        btn.classList.remove('text-stone-600', 'hover:bg-stone-100');
+                    } else {
+                        btn.classList.remove('bg-amber-600', 'text-white', 'shadow-sm');
+                        btn.classList.add('text-stone-600', 'hover:bg-stone-100');
+                    }
+                }
+            });
+            if (tabId === 'ringkasan' && chartInstance) {
+                setTimeout(() => chartInstance.resize(), 100);
+            }
+        }
+
+        function openModal() {
+            if (!isLoggedIn) return showToast('Silakan login terlebih dahulu.');
+            document.getElementById('transaction-modal')?.classList.remove('hidden');
+            const dateInput = document.getElementById('tx-date');
+            if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
+        }
+        function closeModal() {
+            document.getElementById('transaction-modal')?.classList.add('hidden');
+            document.getElementById('transaction-form')?.reset();
+        }
+        function addTransaction(e) {
+            e.preventDefault();
+            if (!isLoggedIn) return;
+            const date = document.getElementById('tx-date').value;
+            const category = document.getElementById('tx-category').value;
+            const desc = document.getElementById('tx-desc').value.trim();
+            const amount = Number(document.getElementById('tx-amount').value) || 0;
+            if (amount <= 0) return showToast('Nominal harus lebih dari 0.');
+            transactions.push({ id: Date.now(), date, category, desc, amount });
+            saveData();
+            closeModal();
+            renderAll();
+            showToast('Transaksi berhasil ditambahkan!');
+        }
+        function deleteTransaction(id) {
+            if (!isLoggedIn) return;
+            transactions = transactions.filter(t => t.id !== id);
+            saveData();
+            renderAll();
+            showToast('Transaksi berhasil dihapus.');
+        }
+        function resetData() {
+            if (!isLoggedIn) return;
+            transactions = [...defaultTransactions];
+            neracaData = { ...defaultNeraca };
+            saveData();
+            renderAll();
+            showToast('Data berhasil direset ke awal.');
+        }
+
+        function openNeracaModal() {
+            if (!isLoggedIn) return showToast('Silakan login terlebih dahulu.');
+            ['kas', 'piutang', 'persediaan', 'peralatan', 'perabotan', 'utang', 'modalAwal'].forEach(f => {
+                const el = document.getElementById('edit-' + f);
+                if (el) el.value = neracaData[f] ?? 0;
+            });
+            document.getElementById('neraca-modal')?.classList.remove('hidden');
+        }
+        function closeNeracaModal() { document.getElementById('neraca-modal')?.classList.add('hidden'); }
+        function saveNeracaEdit(e) {
+            e.preventDefault();
+            if (!isLoggedIn) return;
+            ['kas', 'piutang', 'persediaan', 'peralatan', 'perabotan', 'utang', 'modalAwal'].forEach(f => {
+                const el = document.getElementById('edit-' + f);
+                if (el) neracaData[f] = Number(el.value) || 0;
+            });
+            saveData();
+            closeNeracaModal();
+            renderAll();
+            showToast('Data Neraca berhasil diperbarui!');
+        }
+
+        function onPeriodModeChange() {
+            const mode = document.getElementById('period-mode')?.value || 'all';
+            document.getElementById('filter-day')?.classList.toggle('hidden', mode !== 'day');
+            document.getElementById('filter-month')?.classList.toggle('hidden', mode !== 'month');
+            document.getElementById('filter-year')?.classList.toggle('hidden', mode !== 'year');
+            renderAll();
+        }
+
+        function getFilteredTransactions() {
+            const mode = document.getElementById('period-mode')?.value || 'all';
+            const dayVal = document.getElementById('filter-day')?.value || '';
+            const monthVal = document.getElementById('filter-month')?.value || '';
+            const yearVal = document.getElementById('filter-year')?.value || '';
+            return transactions.filter(t => {
+                if (mode === 'day' && dayVal) return t.date === dayVal;
+                if (mode === 'month' && monthVal) return t.date.startsWith(monthVal);
+                if (mode === 'year' && yearVal) return t.date.startsWith(yearVal);
+                return true;
+            });
+        }
+
+        function updateChart(pendapatan, hpp, operasional, labaBersih) {
+            const ctx = document.getElementById('financeChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Pendapatan', 'HPP', 'Operasional', 'Laba Bersih'],
+                    datasets: [{
+                        label: 'Nominal (Rp)',
+                        data: [pendapatan, hpp, operasional, labaBersih],
+                        backgroundColor: ['#059669', '#d97706', '#e11d48', '#44403c'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function renderAll() {
+            const filtered = getFilteredTransactions();
+            let totalPendapatan = 0, totalHPP = 0, totalOperasional = 0;
+            filtered.forEach(t => {
+                if (t.category === 'PENDAPATAN') totalPendapatan += Number(t.amount) || 0;
+                else if (t.category === 'HPP') totalHPP += Number(t.amount) || 0;
+                else if (t.category === 'OPERASIONAL') totalOperasional += Number(t.amount) || 0;
+            });
+            const labaKotor = totalPendapatan - totalHPP;
+            const labaBersih = labaKotor - totalOperasional;
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = formatRupiah(val);
+            };
+            setText('sum-pendapatan', totalPendapatan);
+            setText('sum-hpp', totalHPP);
+            setText('sum-operasional', totalOperasional);
+            setText('sum-lababersih', labaBersih);
+            setText('lr-pendapatan', totalPendapatan);
+            setText('lr-hpp', totalHPP);
+            setText('lr-labakotor', labaKotor);
+            setText('lr-operasional', totalOperasional);
+            setText('lr-lababersih', labaBersih);
+
+            const totalAsetLancar = (neracaData.kas || 0) + (neracaData.piutang || 0) + (neracaData.persediaan || 0);
+            const totalAsetTetap = (neracaData.peralatan || 0) + (neracaData.perabotan || 0);
+            const totalAset = totalAsetLancar + totalAsetTetap;
+            const totalModal = (neracaData.modalAwal || 0) + labaBersih;
+            const totalPasiva = (neracaData.utang || 0) + totalModal;
+
+            setText('n-kas', neracaData.kas || 0);
+            setText('n-piutang', neracaData.piutang || 0);
+            setText('n-persediaan', neracaData.persediaan || 0);
+            setText('n-aset-lancar', totalAsetLancar);
+            setText('n-peralatan', neracaData.peralatan || 0);
+            setText('n-perabotan', neracaData.perabotan || 0);
+            setText('n-aset-tetap', totalAsetTetap);
+            setText('n-total-aset', totalAset);
+            setText('n-utang', neracaData.utang || 0);
+            setText('n-modal-awal', neracaData.modalAwal || 0);
+            setText('n-laba-ditahan', labaBersih);
+            setText('n-total-modal', totalModal);
+            setText('n-total-pasiva', totalPasiva);
+
+            updateChart(totalPendapatan, totalHPP, totalOperasional, labaBersih);
+
+            const tbody = document.getElementById('table-transaksi-body');
+            if (tbody) {
+                const catFilter = document.getElementById('filter-category')?.value || 'ALL';
+                const rows = filtered.filter(t => catFilter === 'ALL' || t.category === catFilter);
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-stone-400">Tidak ada transaksi pada periode ini.</td></tr>';
+                } else {
+                    tbody.innerHTML = rows.map(t => {
+                        let badgeClass = 'bg-stone-100 text-stone-700', label = t.category;
+                        if (t.category === 'PENDAPATAN') { badgeClass = 'bg-emerald-100 text-emerald-700'; label = 'Pendapatan'; }
+                        else if (t.category === 'HPP') { badgeClass = 'bg-amber-100 text-amber-700'; label = 'HPP'; }
+                        else if (t.category === 'OPERASIONAL') { badgeClass = 'bg-rose-100 text-rose-700'; label = 'Operasional'; }
+                        else if (t.category === 'PENAMBAHAN_ASET') { badgeClass = 'bg-sky-100 text-sky-700'; label = 'Penambahan Aset'; }
+                        else if (t.category === 'PENGEMBALIAN_MODAL') { badgeClass = 'bg-purple-100 text-purple-700'; label = 'Pengembalian Modal'; }
+                        const delBtn = isLoggedIn
+                            ? `<button onclick="deleteTransaction(${t.id})" class="text-rose-600 hover:text-rose-800 text-xs font-medium px-2 py-1 rounded hover:bg-rose-50">Hapus</button>`
+                            : `<span class="text-stone-300 text-xs">-</span>`;
+                        return `
+                            <tr class="border-b border-stone-100 hover:bg-stone-50">
+                                <td class="py-3 px-4 text-sm text-stone-600 whitespace-nowrap">${t.date}</td>
+                                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${label}</span></td>
+                                <td class="py-3 px-4 text-sm text-stone-800">${t.desc}</td>
+                                <td class="py-3 px-4 text-sm font-semibold text-right text-stone-800 whitespace-nowrap">${formatRupiah(t.amount)}</td>
+                                <td class="py-3 px-4 text-center">${delBtn}</td>
+                            </tr>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function printReport() {
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Popup diblokir browser. Tekan Ctrl+P untuk mencetak.');
+            const activeTab = document.querySelector('[id^="tab-"]:not(.hidden)');
+            const content = activeTab ? activeTab.innerHTML : document.body.innerHTML;
+            win.document.write(`
+                <html>
+                <head>
+                    <title>Laporan Keuangan - Madani Bakery</title>
+                    <script src="https://cdn.tailwindcss.com"><\/script>
+                </head>
+                <body class="p-8 font-sans text-stone-800">
+                    <h1 class="text-2xl font-bold mb-1">Madani Bakery</h1>
+                    <p class="text-sm text-stone-500 mb-6">Laporan Keuangan</p>
+                    ${content}
+                </body>
+                </html>
+            `);
+            win.document.close();
+            setTimeout(() => { win.focus(); win.print(); }, 500);
+        }
+
+        window.formatRupiah = formatRupiah;
+        window.openLoginModal = openLoginModal;
+        window.closeLoginModal = closeLoginModal;
+        window.handleLogin = handleLogin;
+        window.logoutAdmin = logoutAdmin;
+        window.openPasswordModal = openPasswordModal;
+        window.closePasswordModal = closePasswordModal;
+        window.handleChangePassword = handleChangePassword;
+        window.resetData = resetData;
+        window.switchTab = switchTab;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.openNeracaModal = openNeracaModal;
+        window.closeNeracaModal = closeNeracaModal;
+        window.saveNeracaEdit = saveNeracaEdit;
+        window.deleteTransaction = deleteTransaction;
+        window.addTransaction = addTransaction;
+        window.onPeriodModeChange = onPeriodModeChange;
+        window.renderAll = renderAll;
+        window.printReport = printReport;
+
+        window.onload = async function() {
+            loadFromLocalStorage();
+            updateAuthUI();
+            renderAll();
+            await initCloudStorage();
+        };
+    </script>
+</body>
+</html>
